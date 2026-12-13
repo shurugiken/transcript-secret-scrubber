@@ -1,5 +1,7 @@
 # transcript-secret-scrubber
 
+## What it does
+
 Find exact known values in explicitly selected transcripts and logs, including UTF-8, UTF-16LE and JSON-escaped forms. Default to dry run, and replace matched byte ranges only when `--apply` is supplied.
 
 Removing an exposed credential from its original configuration does not remove copies in assistant logs. Exact matching helps clean known copies without printing those values into another transcript.
@@ -33,11 +35,19 @@ The pattern builder creates raw and JSON-escaped forms, with both Unicode escapi
 
 Apply overwrites each matched range in place with the same number of ASCII replacement bytes. A verification read checks that the length is unchanged and no configured pattern remains. The file object is retained for existing append handles. Output contains only sequence numbers, counts and status; failures withhold exception text and values. Exit 0 means all requested operations completed; exit 1 means an input or verification failure.
 
-## Limits
-
-This finds known exact values, not unknown credentials. It does not handle base64, URL encoding, split tokens or UTF-16BE. Replacement preserves byte count rather than text encoding or JSON structure; UTF-16LE text can become unreadable in the matched regions. Stop writers before applying: the tool does not lock live logs against concurrent appends. A later file failure does not roll back earlier files. Values shorter than four characters and values that conflict with the replacement pattern are refused.
-
 The tests exercise encodings, overlap handling, dry-run modification times, protected inputs, hard links and replacement collisions. No real credential files are used.
+
+## Current limitations
+
+- It finds the exact values you give it. Base64, URL encoding, UTF-16BE and values split in two are missed.
+- The replacement keeps the byte count, so it can break JSON or make UTF-16LE text unreadable.
+- Stop anything that writes to a log before you clean it. The tool edits in place and does not lock the file.
+- There is no undo. If a write fails partway, that file and any earlier ones stay changed, so keep a copy.
+- Values need at least four characters. A value that would still match after replacement is refused.
+
+## What's next
+
+- Add an `--include-url-encoded` option that also matches percent-encoded copies.
 
 ## Interface references
 
